@@ -29,8 +29,7 @@ class MainScreen(Screen):
     BINDINGS = [
         ("tab", "next_focus", "Switch focus to next pane"),
         ("shift+tab", "prev_focus", "Switch focus to previous pane"),
-        ("s", "show_search_screen", "Display search screen"),
-        ("S", "show_search_screen", "Display search screen"),
+        ("s, S", "show_search_screen", "Display search screen"),
     ]
 
     def __init__(self, *args, **kwargs):
@@ -117,7 +116,6 @@ class MainScreen(Screen):
     @on(WatchStats.Selected)
     async def watch_stats_month_selected(self, event):
         await self.pane_refs["diary"].refresh_content(event.year, event.month)
-        self.app.notify(str(event.month))
 
     @on(Lists.Selected, "#entry-list")
     def entry_list_item_selected(self, event):

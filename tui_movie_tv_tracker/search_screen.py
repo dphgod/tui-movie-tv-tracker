@@ -91,8 +91,9 @@ class SearchResultItem(TextualListItem):
 
 class SearchScreen(Screen):
     BINDINGS = [
-        ("s", "search_focus", "Search input focus"),
-        ("S", "search_focus", "Search input focus"),
+        ("s, S", "search_focus", "Search input focus"),
+        ("h, H", "prev_page", "Go to previous page"),
+        ("l, L", "next_page", "Go to next page"),
         ("tab", "switch_media", "Switch media type for search"),
         ("escape", "close", "Close search screen"),
     ]
@@ -101,9 +102,11 @@ class SearchScreen(Screen):
         super().__init__(*args, **kwargs)
         self.media_type = "movie"
         self.results = []
+        # caches results from current search query, resets when search query changes
+        self.cached_results = {"movie": {}, "tv": {}}
         self.search_query = ""
-        self.curr_page = 0
-        self.num_pages = 0
+        self.curr_page = 1
+        self.num_pages = 1
 
         self.lists_updated = False
         self.diary_updated = False
@@ -142,6 +145,10 @@ class SearchScreen(Screen):
             f'Search results for "{self.search_query}"'
         )
 
+        self.query_one("#search-media-type").update(
+            "\\[Movie] | TV" if self.media_type == "movie" else "Movie | \\[TV]"
+        )
+
         self.query_one("#search-media-type")
 
         self.query_one("#search-page").update(
@@ -153,18 +160,26 @@ class SearchScreen(Screen):
             results_view = self.query_one("#search-results-list")
 
             results_view.loading = True
-            # await asyncio.sleep(1)  # temp
-            self.curr_page, self.num_pages, search_results = await tmdb.search(
-                self.search_query, self.media_type
-            )
+            # check if result already in cache
+            if self.cached_results.get(self.media_type, {}).get(self.curr_page, None):
+                self.app.notify("Cached")
 
-            for res in search_results:
-                if (res["tmdb_id"], res["media_type"]) in self.app.watched:
-                    res["watched"] = True
-                else:
-                    res["watched"] = False
+                self.results = self.cached_results[self.media_type][self.curr_page]
+            else:
+                self.app.notify("New request")
+                self.num_pages, search_results = await tmdb.search(
+                    self.search_query, self.media_type
+                )
 
-            self.results = [SearchResultItem(res) for res in search_results]
+                for res in search_results:
+                    if (res["tmdb_id"], res["media_type"]) in self.app.watched:
+                        res["watched"] = True
+                    else:
+                        res["watched"] = False
+
+                self.results = [SearchResultItem(res) for res in search_results]
+                self.cached_results[self.media_type][self.curr_page] = self.results
+        ("S", "search_focus", "Search input focus"),
 
             await results_view.clear()
             await results_view.extend(self.results)
@@ -181,13 +196,18 @@ class SearchScreen(Screen):
                 results_view.index = 0
 
         except Exception as e:
-            self.app.notify(str(e), severity="warning")
+            raise Exception(e)
+            # self.app.notify(str(e), severity="warning")
         finally:
             results_view.loading = False
 
     @on(Input.Submitted, "#search-input")
     async def handle_input_submitted(self, event):
         self.search_query = event.value.strip()
+
+        self.cached_results["movie"] = {}
+        self.cached_results["tv"] = {}
+
         if self.search_query:
             self.run_worker(self.start_search(), exclusive=True)
 
@@ -210,17 +230,24 @@ class SearchScreen(Screen):
 
     def action_switch_media(self):
         if self.media_type == "movie":
-            self.media_type = "show"
+            self.media_type = "tv"
         else:
             self.media_type = "movie"
 
-        self.query_one("#search-media-type").update(
-            "\\[Movie] | TV" if self.media_type == "movie" else "Movie | \\[TV]"
-        )
+        self.curr_page = 1
 
         if self.search_query:
             self.run_worker(self.start_search(), exclusive=True)
-        # self.app.notify("testing")
+
+    def action_next_page(self):
+        if self.search_query:
+            self.curr_page = self.curr_page % self.num_pages + 1
+            self.run_worker(self.start_search, exclusive=True)
+
+    def action_prev_page(self):
+        if self.search_query:
+            self.curr_page = (self.curr_page - 2) % self.num_pages + 1
+            self.run_worker(self.start_search, exclusive=True)
 
     def action_close(self):
         self.dismiss({"lists": self.lists_updated, "diary": self.diary_updated})

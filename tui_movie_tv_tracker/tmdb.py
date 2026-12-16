@@ -9,7 +9,7 @@ async def search(query, media_type):
     try:
         if media_type == "movie":
             return await search_movie(query)
-        elif media_type == "show":
+        elif media_type == "tv":
             return await search_tv(query)
         else:
             raise ValueError(f'Invalid media type given to search -> "{media_type}"')
@@ -46,7 +46,7 @@ async def search_movie(query):
                 }
             )
 
-    return results["page"], results["total_pages"], normalized_results
+    return results["total_pages"], normalized_results
 
 
 async def search_tv(query):
@@ -74,4 +74,4 @@ async def search_tv(query):
                 }
             )
 
-    return results["page"], results["total_pages"], normalized_results
+    return results["total_pages"], normalized_results
