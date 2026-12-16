@@ -128,7 +128,7 @@ class WatchStats(Vertical, can_focus=True):
 
     def action_prev_month(self):
         old_month = self.month
-        self.month = (self.month - 1) % 12
+        self.month = (self.month - 1) % 13
 
         self.month_labels = self.query(".watch-stats-month")
 
@@ -137,7 +137,7 @@ class WatchStats(Vertical, can_focus=True):
 
     def action_next_month(self):
         old_month = self.month
-        self.month = (self.month + 1) % 12
+        self.month = (self.month + 1) % 13
 
         self.month_labels = self.query(".watch-stats-month")
 

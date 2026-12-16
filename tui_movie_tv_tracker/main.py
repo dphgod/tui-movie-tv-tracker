@@ -117,6 +117,7 @@ class MainScreen(Screen):
     @on(WatchStats.Selected)
     async def watch_stats_month_selected(self, event):
         await self.pane_refs["diary"].refresh_content(event.year, event.month)
+        self.app.notify(str(event.month))
 
     @on(Lists.Selected, "#entry-list")
     def entry_list_item_selected(self, event):
@@ -156,8 +157,8 @@ class LayoutApp(App):
 
 
 def start():
-    # Define a persistent config directory in the user's home folder
-    config_dir = Path.home() / ".config" / "your_app_name"
+    # config directory
+    config_dir = Path.home() / ".config" / ".tui_movie_tv_tracker"
     config_dir.mkdir(exist_ok=True)
 
     env_path = config_dir / ".env"
