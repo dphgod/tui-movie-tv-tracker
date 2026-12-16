@@ -17,7 +17,6 @@ class DateSelectModal(ModalScreen):
     def __init__(self, media_title, prompt="", *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.media_title = media_title
-        self.curr_year = datetime.date.today().year
         self.year = 0
         self.month = 0
         self.day = 0
@@ -32,7 +31,7 @@ class DateSelectModal(ModalScreen):
             Label(f'Watched "{self.media_title}" on:'),
             Horizontal(
                 Select.from_values(
-                    [y for y in range(self.curr_year, MIN_YEAR - 1, -1)],
+                    [y for y in range(today.year, MIN_YEAR - 1, -1)],
                     prompt="Year",
                     value=today.year,
                     allow_blank=False,
@@ -46,8 +45,9 @@ class DateSelectModal(ModalScreen):
                     id="diary-entry-month",
                 ),
                 Select.from_values(
-                    [1],
+                    [f"{today.day:02d}"],
                     prompt="Day",
+                    value=f"{today.day:02d}",
                     allow_blank=False,
                     id="diary-entry-day",
                 ),
@@ -62,14 +62,17 @@ class DateSelectModal(ModalScreen):
     def update_day_range(self):
         year = int(self.query_one("#diary-entry-year").selection)
         month = MONTHS.index(str(self.query_one("#diary-entry-month").selection)) + 1
+
         days_select = self.query_one("#diary-entry-day")
 
-        month_range = calendar.monthrange(year, month)[1]
-
+        month_day_range = calendar.monthrange(year, month)[1]
         days_select.set_options(
-            [(f"{d:02d}", f"{d:02d}") for d in range(1, month_range + 1)]
+            [(f"{d:02d}", f"{d:02d}") for d in range(1, month_day_range + 1)]
         )
-        days_select.value = f"{datetime.datetime.today().day:02d}"
+
+        today = datetime.datetime.today()
+        if today.year == year and today.month == month:
+            days_select.value = f"{today.day:02d}"
 
         self.year = year
         self.month = month
@@ -81,12 +84,19 @@ class DateSelectModal(ModalScreen):
     @on(Button.Pressed, "#diary-entry-button")
     def select_date(self):
         try:
+            today = datetime.datetime.today()
+
+            if self.year == today.year:
+                if self.month > today.month or (
+                    self.month == today.month and int(self.day) > today.day
+                ):
+                    raise Exception("Cannot select future date")
+
             date_str = f"{self.year}-{self.month:02d}-{self.day:02d}"
+            self.dismiss(date_str)
 
         except Exception as e:
             self.app.notify(str(e), severity="warning")
-        finally:
-            self.dismiss(date_str)
 
     def action_exit(self):
         self.dismiss(None)

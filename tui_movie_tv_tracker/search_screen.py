@@ -179,7 +179,6 @@ class SearchScreen(Screen):
 
                 self.results = [SearchResultItem(res) for res in search_results]
                 self.cached_results[self.media_type][self.curr_page] = self.results
-        ("S", "search_focus", "Search input focus"),
 
             await results_view.clear()
             await results_view.extend(self.results)

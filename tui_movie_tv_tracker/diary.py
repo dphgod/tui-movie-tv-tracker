@@ -104,7 +104,6 @@ class Diary(Vertical, can_focus=True):
             self.app.notify(str(e))
 
     async def action_add(self):
-        # should prob make this into a general reusable function
         highlighted_item = self.entry_list.highlighted_child
 
         if not highlighted_item:
